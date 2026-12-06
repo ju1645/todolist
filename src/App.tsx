@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import type { Todo } from './types/todo'
 import './App.css'
 
@@ -18,6 +18,11 @@ function loadTodos(): Todo[] {
 function App() {
   const [todos, setTodos] = useState<Todo[]>(loadTodos)
   const [input, setInput] = useState('')
+  // 수정 중인 항목 id와 입력값
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editText, setEditText] = useState('')
+  // Esc로 취소할 때 뒤따르는 blur에서 저장되지 않도록 막는 플래그
+  const cancelEditRef = useRef(false)
 
   // 목록이 바뀔 때마다 저장
   useEffect(() => {
@@ -41,6 +46,34 @@ function App() {
   const removeTodo = (id: string) =>
     setTodos((prev) => prev.filter((t) => t.id !== id))
 
+  const startEdit = (todo: Todo) => {
+    cancelEditRef.current = false
+    setEditingId(todo.id)
+    setEditText(todo.text)
+  }
+
+  const saveEdit = () => {
+    if (cancelEditRef.current || editingId === null) return
+    const text = editText.trim()
+    // 빈 값이면 원래 내용 유지
+    if (text) {
+      setTodos((prev) => prev.map((t) => (t.id === editingId ? { ...t, text } : t)))
+    }
+    setEditingId(null)
+  }
+
+  const cancelEdit = () => {
+    cancelEditRef.current = true
+    setEditingId(null)
+  }
+
+  const handleEditKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    // 한글 조합 중 Enter는 무시 (마지막 글자 중복/잘림 방지)
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Enter') saveEdit()
+    else if (e.key === 'Escape') cancelEdit()
+  }
+
   const remaining = todos.filter((t) => !t.done).length
 
   return (
@@ -63,17 +96,39 @@ function App() {
         <ul className="todo-list">
           {todos.map((todo) => (
             <li key={todo.id} className={todo.done ? 'done' : ''}>
-              <label>
+              <div className="todo-item">
                 <input
                   type="checkbox"
                   checked={todo.done}
                   onChange={() => toggleTodo(todo.id)}
+                  aria-label="완료"
                 />
-                <span>{todo.text}</span>
-              </label>
-              <button onClick={() => removeTodo(todo.id)} aria-label="삭제">
-                ✕
-              </button>
+                {editingId === todo.id ? (
+                  <input
+                    className="edit-input"
+                    value={editText}
+                    onChange={(e) => setEditText(e.target.value)}
+                    onKeyDown={handleEditKeyDown}
+                    onBlur={saveEdit}
+                    aria-label="할 일 수정"
+                    autoFocus
+                  />
+                ) : (
+                  <span onDoubleClick={() => startEdit(todo)} title="더블클릭해서 수정">
+                    {todo.text}
+                  </span>
+                )}
+              </div>
+              {editingId !== todo.id && (
+                <div className="actions">
+                  <button onClick={() => startEdit(todo)} aria-label="수정">
+                    ✎
+                  </button>
+                  <button onClick={() => removeTodo(todo.id)} aria-label="삭제">
+                    ✕
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
