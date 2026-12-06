@@ -18,6 +18,7 @@
 - [x] 할 일 수정
 - [x] 필터 (전체 / 진행 중 / 완료)
 - [x] 완료 항목 한 번에 지우기
+- [x] 마감일 (기본값 오늘, ◀ ▶ 버튼으로 하루씩 이동, 지남/오늘/임박 색상 표시)
 
 ## 시작하기
 
@@ -40,8 +41,11 @@ src/
 ├── main.tsx       # 진입점
 ├── App.test.tsx   # 단위 테스트
 ├── test/setup.ts  # 테스트 공통 설정
-└── types/
-    └── todo.ts    # Todo 타입 정의
+├── types/
+│   └── todo.ts    # Todo 타입 정의
+└── utils/
+    ├── date.ts       # 마감일 날짜 계산
+    └── date.test.ts  # 날짜 계산 테스트
 e2e/
 └── todo.spec.ts   # 브라우저 E2E 테스트
 ```

@@ -4,4 +4,6 @@ export interface Todo {
   text: string
   done: boolean
   createdAt: number
+  // 마감일 (YYYY-MM-DD, 선택)
+  dueDate?: string
 }

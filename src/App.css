@@ -1,5 +1,5 @@
 .app {
-  max-width: 480px;
+  max-width: 560px;
   margin: 48px auto;
   padding: 0 16px;
 }
@@ -10,8 +10,9 @@
   margin-bottom: 16px;
 }
 
-.todo-form input {
+.todo-form > input {
   flex: 1;
+  min-width: 0;
   padding: 10px 12px;
   font-size: 1rem;
   border: 1px solid #ccc;
@@ -20,6 +21,8 @@
 
 button {
   padding: 8px 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
   border: none;
   border-radius: 8px;
   background: #4f46e5;
@@ -72,9 +75,68 @@ button {
   min-width: 0;
 }
 
-.todo-item span {
+.todo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.todo-text {
   cursor: text;
   word-break: break-all;
+}
+
+.edit-fields {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.due-field {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.due-arrow {
+  padding: 4px 6px;
+  font-size: 0.7rem;
+  background: #eee;
+  color: #555;
+}
+
+.due-arrow:hover {
+  background: #ddd;
+}
+
+.due-input {
+  padding: 4px 6px;
+  font-size: 0.85rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  color: #555;
+}
+
+/* 마감일 상태별 색상 */
+.due {
+  font-size: 0.78rem;
+  color: #888;
+}
+
+.due-overdue {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.due-today {
+  color: #ea580c;
+  font-weight: 600;
+}
+
+.due-soon {
+  color: #ca8a04;
 }
 
 .edit-input {
@@ -90,7 +152,7 @@ button {
   gap: 2px;
 }
 
-.todo-list li.done span {
+.todo-list li.done .todo-text {
   text-decoration: line-through;
   color: #999;
 }

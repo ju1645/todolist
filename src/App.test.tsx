@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { addDays, toDateString } from './utils/date'
 
 // 새 할 일 입력 후 추가
 async function addTodo(text: string) {
@@ -123,5 +124,112 @@ describe('App', () => {
     await user.click(screen.getByRole("button", { name: /완료 항목 지우기/ }))
     expect(screen.getByText("완료한 일")).toBeInTheDocument()
     confirm.mockRestore()
+  })
+
+  it("마감일을 지정해서 추가하면 날짜가 표시된다", async () => {
+    render(<App />)
+    const user = userEvent.setup()
+    const tomorrow = addDays(toDateString(), 1)
+    await user.type(screen.getByLabelText("새 할 일"), "발표 준비")
+    // date input은 type 대신 값을 직접 지정
+    const due = screen.getByLabelText("마감일") as HTMLInputElement
+    fireEvent.change(due, { target: { value: tomorrow } })
+    await user.click(screen.getByRole("button", { name: "추가" }))
+
+    expect(screen.getByText(/내일/)).toHaveClass("due-soon")
+    // 추가 후 마감일 입력칸은 다시 오늘로
+    expect(due.value).toBe(toDateString())
+  })
+
+  it("지난 마감일은 강조되고, 완료하면 강조가 사라진다", async () => {
+    const yesterday = addDays(toDateString(), -1)
+    localStorage.setItem(
+      "todolist/todos",
+      JSON.stringify([{ id: "1", text: "세금 내기", done: false, createdAt: 0, dueDate: yesterday }]),
+    )
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.getByText(/1일 지남/)).toHaveClass("due-overdue")
+    await user.click(screen.getByLabelText("완료"))
+    expect(screen.getByText(/1일 지남/)).toHaveClass("due-later")
+  })
+
+  it("수정 모드에서 마감일을 바꾸거나 지울 수 있다", async () => {
+    const today = toDateString()
+    localStorage.setItem(
+      "todolist/todos",
+      JSON.stringify([{ id: "1", text: "보고서", done: false, createdAt: 0 }]),
+    )
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.queryByText(/📅/)).not.toBeInTheDocument()
+
+    // 마감일 추가 (텍스트 → 날짜 입력칸으로 포커스 이동해도 수정 모드 유지)
+    await user.click(screen.getByRole("button", { name: "수정" }))
+    await user.click(screen.getByLabelText("마감일 수정"))
+    expect(screen.getByLabelText("할 일 수정")).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("마감일 수정"), { target: { value: today } })
+    await user.keyboard("{Enter}")
+    expect(screen.getByText(/오늘/)).toHaveClass("due-today")
+
+    // 마감일 삭제
+    await user.click(screen.getByRole("button", { name: "수정" }))
+    fireEvent.change(screen.getByLabelText("마감일 수정"), { target: { value: "" } })
+    await user.type(screen.getByLabelText("할 일 수정"), "{Enter}")
+    expect(screen.queryByText(/📅/)).not.toBeInTheDocument()
+    expect(screen.getByText("보고서")).toBeInTheDocument()
+  })
+
+  it("마감일 기본값은 오늘이고, 지우면 마감일 없이 추가된다", async () => {
+    render(<App />)
+    const user = userEvent.setup()
+    const due = screen.getByLabelText("마감일") as HTMLInputElement
+    expect(due.value).toBe(toDateString())
+
+    // 기본값 그대로 추가 → 오늘
+    await addTodo("기본값 항목")
+    expect(screen.getByText(/오늘/)).toBeInTheDocument()
+
+    // 마감일 지우고 추가 → 날짜 표시 없음
+    fireEvent.change(due, { target: { value: "" } })
+    await user.type(screen.getByLabelText("새 할 일"), "마감일 없음{Enter}")
+    expect(screen.getAllByText(/📅/)).toHaveLength(1)
+  })
+
+  it("화살표 버튼으로 마감일을 하루씩 옮길 수 있다", async () => {
+    render(<App />)
+    const user = userEvent.setup()
+    const today = toDateString()
+    const due = screen.getByLabelText("마감일") as HTMLInputElement
+
+    await user.click(screen.getByRole("button", { name: "마감일 하루 후" }))
+    expect(due.value).toBe(addDays(today, 1))
+    await user.click(screen.getByRole("button", { name: "마감일 하루 후" }))
+    expect(due.value).toBe(addDays(today, 2))
+    await user.click(screen.getByRole("button", { name: "마감일 하루 전" }))
+    await user.click(screen.getByRole("button", { name: "마감일 하루 전" }))
+    await user.click(screen.getByRole("button", { name: "마감일 하루 전" }))
+    expect(due.value).toBe(addDays(today, -1))
+
+    // 비어 있을 때는 오늘 기준으로 이동
+    fireEvent.change(due, { target: { value: "" } })
+    await user.click(screen.getByRole("button", { name: "마감일 하루 후" }))
+    expect(due.value).toBe(addDays(today, 1))
+  })
+
+  it("수정 모드에서 화살표를 눌러도 수정 모드가 유지된다", async () => {
+    const today = toDateString()
+    localStorage.setItem(
+      "todolist/todos",
+      JSON.stringify([{ id: "1", text: "회의", done: false, createdAt: 0, dueDate: today }]),
+    )
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole("button", { name: "수정" }))
+    await user.click(screen.getByRole("button", { name: "마감일 수정 하루 후" }))
+    expect(screen.getByLabelText("할 일 수정")).toBeInTheDocument()
+    expect(screen.getByLabelText("마감일 수정")).toHaveValue(addDays(today, 1))
+    await user.type(screen.getByLabelText("할 일 수정"), "{Enter}")
+    expect(screen.getByText(/내일/)).toBeInTheDocument()
   })
 })

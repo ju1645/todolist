@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { FocusEvent, FormEvent, KeyboardEvent } from 'react'
 import type { Todo } from './types/todo'
+import { addDays, describeDue, toDateString } from './utils/date'
 import './App.css'
 
 const STORAGE_KEY = 'todolist/todos'
@@ -24,12 +25,70 @@ function loadTodos(): Todo[] {
   }
 }
 
+// 마감일 표시 (완료된 항목은 강조하지 않음)
+function DueBadge({ due, today, done }: { due: string; today: string; done: boolean }) {
+  const { label, status } = describeDue(due, today)
+  return <span className={`due due-${done ? 'later' : status}`}>📅 {label}</span>
+}
+
+// 날짜 입력칸 + 하루 전/후 화살표 버튼
+function DueDateField({
+  value,
+  onChange,
+  label,
+  onKeyDown,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void
+}) {
+  // 비어 있으면 오늘을 기준으로 이동
+  const shift = (days: number) => onChange(addDays(value || toDateString(), days))
+  // 버튼 클릭 시 포커스를 뺏지 않도록 (수정 모드 blur 저장 방지)
+  const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault()
+
+  return (
+    <div className="due-field">
+      <button
+        type="button"
+        className="due-arrow"
+        onMouseDown={keepFocus}
+        onClick={() => shift(-1)}
+        aria-label={`${label} 하루 전`}
+      >
+        ◀
+      </button>
+      <input
+        type="date"
+        className="due-input"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        aria-label={label}
+      />
+      <button
+        type="button"
+        className="due-arrow"
+        onMouseDown={keepFocus}
+        onClick={() => shift(1)}
+        aria-label={`${label} 하루 후`}
+      >
+        ▶
+      </button>
+    </div>
+  )
+}
+
 function App() {
   const [todos, setTodos] = useState<Todo[]>(loadTodos)
   const [input, setInput] = useState('')
+  // 마감일 기본값은 오늘 (지우면 마감일 없이 추가)
+  const [dueInput, setDueInput] = useState(() => toDateString())
   // 수정 중인 항목 id와 입력값
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
+  const [editDue, setEditDue] = useState('')
   // Esc로 취소할 때 뒤따르는 blur에서 저장되지 않도록 막는 플래그
   const cancelEditRef = useRef(false)
   const [filter, setFilter] = useState<Filter>('all')
@@ -45,9 +104,17 @@ function App() {
     if (!text) return
     setTodos((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), text, done: false, createdAt: Date.now() },
+      {
+        id: crypto.randomUUID(),
+        text,
+        done: false,
+        createdAt: Date.now(),
+        ...(dueInput && { dueDate: dueInput }),
+      },
     ])
     setInput('')
+    // 추가 후 다시 오늘로 (자정을 넘겨 켜 둔 경우도 새 날짜로)
+    setDueInput(toDateString())
   }
 
   const toggleTodo = (id: string) =>
@@ -60,16 +127,31 @@ function App() {
     cancelEditRef.current = false
     setEditingId(todo.id)
     setEditText(todo.text)
+    setEditDue(todo.dueDate ?? '')
   }
 
   const saveEdit = () => {
     if (cancelEditRef.current || editingId === null) return
     const text = editText.trim()
-    // 빈 값이면 원래 내용 유지
-    if (text) {
-      setTodos((prev) => prev.map((t) => (t.id === editingId ? { ...t, text } : t)))
-    }
+    setTodos((prev) =>
+      prev.map((t) => {
+        if (t.id !== editingId) return t
+        // 빈 텍스트면 원래 내용 유지, 마감일은 비우면 삭제
+        const { dueDate: _old, ...rest } = t
+        return {
+          ...rest,
+          text: text || t.text,
+          ...(editDue && { dueDate: editDue }),
+        }
+      }),
+    )
     setEditingId(null)
+  }
+
+  // 수정 영역(텍스트 + 마감일) 밖으로 포커스가 나갈 때만 저장
+  const handleEditBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+    saveEdit()
   }
 
   const cancelEdit = () => {
@@ -98,6 +180,7 @@ function App() {
     filter === 'active' ? !t.done : filter === 'done' ? t.done : true,
   )
   const currentFilter = FILTERS.find((f) => f.value === filter)!
+  const today = toDateString()
 
   return (
     <main className="app">
@@ -110,6 +193,7 @@ function App() {
           placeholder="할 일을 입력하세요"
           aria-label="새 할 일"
         />
+        <DueDateField value={dueInput} onChange={setDueInput} label="마감일" />
         <button type="submit">추가</button>
       </form>
 
@@ -143,19 +227,33 @@ function App() {
                   aria-label="완료"
                 />
                 {editingId === todo.id ? (
-                  <input
-                    className="edit-input"
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    onKeyDown={handleEditKeyDown}
-                    onBlur={saveEdit}
-                    aria-label="할 일 수정"
-                    autoFocus
-                  />
+                  <div className="edit-fields" onBlur={handleEditBlur}>
+                    <input
+                      className="edit-input"
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      onKeyDown={handleEditKeyDown}
+                      aria-label="할 일 수정"
+                      autoFocus
+                    />
+                    <DueDateField
+                      value={editDue}
+                      onChange={setEditDue}
+                      onKeyDown={handleEditKeyDown}
+                      label="마감일 수정"
+                    />
+                  </div>
                 ) : (
-                  <span onDoubleClick={() => startEdit(todo)} title="더블클릭해서 수정">
-                    {todo.text}
-                  </span>
+                  <div className="todo-content">
+                    <span
+                      className="todo-text"
+                      onDoubleClick={() => startEdit(todo)}
+                      title="더블클릭해서 수정"
+                    >
+                      {todo.text}
+                    </span>
+                    {todo.dueDate && <DueBadge due={todo.dueDate} today={today} done={todo.done} />}
+                  </div>
                 )}
               </div>
               {editingId !== todo.id && (
