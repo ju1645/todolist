@@ -28,3 +28,28 @@ test('할 일 추가 → 수정 → 완료 → 삭제', async ({ page }) => {
   await page.getByRole('button', { name: '삭제' }).click()
   await expect(page.getByText('아직 할 일이 없어요.')).toBeVisible()
 })
+
+test("필터: 전체 / 진행 중 / 완료", async ({ page }) => {
+  await page.goto("/")
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+
+  const input = page.getByLabel("새 할 일")
+  for (const text of ["보고서 쓰기", "메일 답장"]) {
+    await input.fill(text)
+    await input.press("Enter")
+  }
+  // 두 번째 항목 완료
+  await page.getByRole("listitem").filter({ hasText: "메일 답장" }).getByLabel("완료").check()
+
+  await page.getByRole("button", { name: "진행 중" }).click()
+  await expect(page.getByText("보고서 쓰기")).toBeVisible()
+  await expect(page.getByText("메일 답장")).toBeHidden()
+
+  await page.getByRole("button", { name: "완료", exact: true }).click()
+  await expect(page.getByText("보고서 쓰기")).toBeHidden()
+  await expect(page.getByText("메일 답장")).toBeVisible()
+
+  await page.getByRole("button", { name: "전체" }).click()
+  await expect(page.getByRole("listitem")).toHaveCount(2)
+})

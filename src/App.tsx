@@ -5,6 +5,15 @@ import './App.css'
 
 const STORAGE_KEY = 'todolist/todos'
 
+// 목록 필터 종류
+type Filter = 'all' | 'active' | 'done'
+
+const FILTERS: { value: Filter; label: string; emptyText: string }[] = [
+  { value: 'all', label: '전체', emptyText: '아직 할 일이 없어요.' },
+  { value: 'active', label: '진행 중', emptyText: '진행 중인 할 일이 없어요.' },
+  { value: 'done', label: '완료', emptyText: '완료한 할 일이 없어요.' },
+]
+
 // localStorage에서 저장된 할 일 목록 불러오기
 function loadTodos(): Todo[] {
   try {
@@ -23,6 +32,7 @@ function App() {
   const [editText, setEditText] = useState('')
   // Esc로 취소할 때 뒤따르는 blur에서 저장되지 않도록 막는 플래그
   const cancelEditRef = useRef(false)
+  const [filter, setFilter] = useState<Filter>('all')
 
   // 목록이 바뀔 때마다 저장
   useEffect(() => {
@@ -76,6 +86,12 @@ function App() {
 
   const remaining = todos.filter((t) => !t.done).length
 
+  // 현재 필터에 맞는 항목만 표시
+  const visibleTodos = todos.filter((t) =>
+    filter === 'active' ? !t.done : filter === 'done' ? t.done : true,
+  )
+  const currentFilter = FILTERS.find((f) => f.value === filter)!
+
   return (
     <main className="app">
       <h1>할 일 목록</h1>
@@ -90,11 +106,27 @@ function App() {
         <button type="submit">추가</button>
       </form>
 
-      {todos.length === 0 ? (
-        <p className="empty">아직 할 일이 없어요.</p>
+      <div className="filters" role="group" aria-label="필터">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            className={filter === f.value ? 'active' : ''}
+            aria-pressed={filter === f.value}
+            onClick={() => setFilter(f.value)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {visibleTodos.length === 0 ? (
+        <p className="empty">
+          {todos.length === 0 ? FILTERS[0].emptyText : currentFilter.emptyText}
+        </p>
       ) : (
         <ul className="todo-list">
-          {todos.map((todo) => (
+          {visibleTodos.map((todo) => (
             <li key={todo.id} className={todo.done ? 'done' : ''}>
               <div className="todo-item">
                 <input

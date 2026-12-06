@@ -68,4 +68,32 @@ describe('App', () => {
     render(<App />)
     expect(screen.getByText('저장 확인')).toBeInTheDocument()
   })
+
+  it("필터로 진행 중 / 완료 항목만 볼 수 있다", async () => {
+    render(<App />)
+    await addTodo("할 일 A")
+    const user = await addTodo("할 일 B")
+    // B만 완료 처리
+    await user.click(screen.getAllByLabelText("완료")[1])
+
+    await user.click(screen.getByRole("button", { name: "진행 중" }))
+    expect(screen.getByText("할 일 A")).toBeInTheDocument()
+    expect(screen.queryByText("할 일 B")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "완료" }))
+    expect(screen.queryByText("할 일 A")).not.toBeInTheDocument()
+    expect(screen.getByText("할 일 B")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "전체" }))
+    expect(screen.getByText("할 일 A")).toBeInTheDocument()
+    expect(screen.getByText("할 일 B")).toBeInTheDocument()
+  })
+
+  it("필터 결과가 없으면 안내 문구를 보여준다", async () => {
+    render(<App />)
+    const user = await addTodo("미완료 항목")
+    await user.click(screen.getByRole("button", { name: "완료" }))
+    expect(screen.getByText("완료한 할 일이 없어요.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "완료" })).toHaveAttribute("aria-pressed", "true")
+  })
 })
