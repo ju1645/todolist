@@ -1,0 +1,4 @@
+# 줄바꿈 통일 (Windows/macOS 협업 대비)
+* text=auto eol=lf
+*.png binary
+*.ico binary

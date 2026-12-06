@@ -1,0 +1,38 @@
+# Todo App
+
+간단한 할 일 관리 웹 앱입니다.
+
+## 기술 스택
+
+- [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- [Vite](https://vite.dev/) (개발 서버 / 빌드)
+- [oxlint](https://oxc.rs/) (린트)
+
+## 주요 기능
+
+- [x] 할 일 추가 / 삭제
+- [x] 완료 체크
+- [x] 브라우저(localStorage)에 자동 저장
+- [ ] 할 일 수정
+- [ ] 필터 (전체 / 진행 중 / 완료)
+
+## 시작하기
+
+```bash
+npm install     # 의존성 설치
+npm run dev     # 개발 서버 실행 (http://localhost:5173)
+npm run build   # 프로덕션 빌드
+npm run lint    # 린트 검사
+```
+
+## 폴더 구조
+
+```
+src/
+├── App.tsx        # 메인 화면
+├── App.css
+├── index.css      # 전역 스타일
+├── main.tsx       # 진입점
+└── types/
+    └── todo.ts    # Todo 타입 정의
+```
