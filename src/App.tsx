@@ -85,6 +85,13 @@ function App() {
   }
 
   const remaining = todos.filter((t) => !t.done).length
+  const doneCount = todos.length - remaining
+
+  // 완료된 항목 일괄 삭제 (되돌릴 수 없으므로 한 번 확인)
+  const clearDone = () => {
+    if (!window.confirm(`완료한 할 일 ${doneCount}개를 삭제할까요?`)) return
+    setTodos((prev) => prev.filter((t) => !t.done))
+  }
 
   // 현재 필터에 맞는 항목만 표시
   const visibleTodos = todos.filter((t) =>
@@ -166,7 +173,16 @@ function App() {
         </ul>
       )}
 
-      <p className="summary">남은 할 일 {remaining}개 / 전체 {todos.length}개</p>
+      <div className="footer">
+        <p className="summary">
+          남은 할 일 {remaining}개 / 전체 {todos.length}개
+        </p>
+        {doneCount > 0 && (
+          <button type="button" className="clear-done" onClick={clearDone}>
+            완료 항목 지우기 ({doneCount})
+          </button>
+        )}
+      </div>
     </main>
   )
 }

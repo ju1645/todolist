@@ -53,3 +53,25 @@ test("필터: 전체 / 진행 중 / 완료", async ({ page }) => {
   await page.getByRole("button", { name: "전체" }).click()
   await expect(page.getByRole("listitem")).toHaveCount(2)
 })
+
+test("완료 항목 한 번에 지우기", async ({ page }) => {
+  await page.goto("/")
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+
+  const input = page.getByLabel("새 할 일")
+  for (const text of ["남길 일", "끝낸 일 1", "끝낸 일 2"]) {
+    await input.fill(text)
+    await input.press("Enter")
+  }
+  await page.getByRole("listitem").filter({ hasText: "끝낸 일 1" }).getByLabel("완료").check()
+  await page.getByRole("listitem").filter({ hasText: "끝낸 일 2" }).getByLabel("완료").check()
+
+  // 확인 창 자동 수락
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.getByRole("button", { name: "완료 항목 지우기 (2)" }).click()
+
+  await expect(page.getByRole("listitem")).toHaveCount(1)
+  await expect(page.getByText("남길 일")).toBeVisible()
+  await expect(page.getByRole("button", { name: /완료 항목 지우기/ })).toBeHidden()
+})

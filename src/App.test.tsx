@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 // 새 할 일 입력 후 추가
@@ -95,5 +95,33 @@ describe('App', () => {
     await user.click(screen.getByRole("button", { name: "완료" }))
     expect(screen.getByText("완료한 할 일이 없어요.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "완료" })).toHaveAttribute("aria-pressed", "true")
+  })
+
+  it("완료 항목 지우기: 확인하면 완료된 항목만 삭제된다", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+    render(<App />)
+    await addTodo("남길 항목")
+    const user = await addTodo("지울 항목")
+    // 완료 항목이 없으면 버튼이 보이지 않음
+    expect(screen.queryByRole("button", { name: /완료 항목 지우기/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getAllByLabelText("완료")[1])
+    await user.click(screen.getByRole("button", { name: "완료 항목 지우기 (1)" }))
+
+    expect(confirm).toHaveBeenCalledWith("완료한 할 일 1개를 삭제할까요?")
+    expect(screen.getByText("남길 항목")).toBeInTheDocument()
+    expect(screen.queryByText("지울 항목")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /완료 항목 지우기/ })).not.toBeInTheDocument()
+    confirm.mockRestore()
+  })
+
+  it("완료 항목 지우기: 취소하면 아무것도 삭제되지 않는다", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+    render(<App />)
+    const user = await addTodo("완료한 일")
+    await user.click(screen.getByLabelText("완료"))
+    await user.click(screen.getByRole("button", { name: /완료 항목 지우기/ }))
+    expect(screen.getByText("완료한 일")).toBeInTheDocument()
+    confirm.mockRestore()
   })
 })

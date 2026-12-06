@@ -95,6 +95,24 @@ button {
   color: #999;
 }
 
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clear-done {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  background: transparent;
+  color: #dc2626;
+}
+
+.clear-done:hover {
+  background: #fee2e2;
+}
+
 .empty,
 .summary {
   color: #777;
