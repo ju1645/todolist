@@ -7,6 +7,8 @@
 - [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
 - [Vite](https://vite.dev/) (개발 서버 / 빌드)
 - [oxlint](https://oxc.rs/) (린트)
+- [Vitest](https://vitest.dev/) + Testing Library (단위 테스트)
+- [Playwright](https://playwright.dev/) (브라우저 E2E 테스트)
 
 ## 주요 기능
 
@@ -23,6 +25,8 @@ npm install     # 의존성 설치
 npm run dev     # 개발 서버 실행 (http://localhost:5173)
 npm run build   # 프로덕션 빌드
 npm run lint    # 린트 검사
+npm test        # 단위 테스트
+npm run test:e2e  # 브라우저 E2E 테스트 (최초 1회: npx playwright install chromium)
 ```
 
 ## 폴더 구조
@@ -33,6 +37,10 @@ src/
 ├── App.css
 ├── index.css      # 전역 스타일
 ├── main.tsx       # 진입점
+├── App.test.tsx   # 단위 테스트
+├── test/setup.ts  # 테스트 공통 설정
 └── types/
     └── todo.ts    # Todo 타입 정의
+e2e/
+└── todo.spec.ts   # 브라우저 E2E 테스트
 ```

@@ -1,0 +1,71 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import App from './App'
+
+// 새 할 일 입력 후 추가
+async function addTodo(text: string) {
+  const user = userEvent.setup()
+  await user.type(screen.getByLabelText('새 할 일'), text)
+  await user.click(screen.getByRole('button', { name: '추가' }))
+  return user
+}
+
+describe('App', () => {
+  it('할 일을 추가할 수 있다', async () => {
+    render(<App />)
+    await addTodo('장보기')
+    expect(screen.getByText('장보기')).toBeInTheDocument()
+    expect(screen.getByText('남은 할 일 1개 / 전체 1개')).toBeInTheDocument()
+  })
+
+  it('빈 값은 추가되지 않는다', async () => {
+    render(<App />)
+    await addTodo('   ')
+    expect(screen.getByText('아직 할 일이 없어요.')).toBeInTheDocument()
+  })
+
+  it('완료 체크와 삭제가 된다', async () => {
+    render(<App />)
+    const user = await addTodo('운동')
+    await user.click(screen.getByLabelText('완료'))
+    expect(screen.getByText('남은 할 일 0개 / 전체 1개')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '삭제' }))
+    expect(screen.queryByText('운동')).not.toBeInTheDocument()
+  })
+
+  it('Enter로 수정 내용을 저장한다', async () => {
+    render(<App />)
+    const user = await addTodo('책 읽기')
+    await user.dblClick(screen.getByText('책 읽기'))
+    const input = screen.getByLabelText('할 일 수정')
+    await user.clear(input)
+    await user.type(input, '책 50쪽 읽기{Enter}')
+    expect(screen.getByText('책 50쪽 읽기')).toBeInTheDocument()
+  })
+
+  it('Esc로 수정을 취소한다', async () => {
+    render(<App />)
+    const user = await addTodo('청소')
+    await user.click(screen.getByRole('button', { name: '수정' }))
+    await user.type(screen.getByLabelText('할 일 수정'), ' 하기{Escape}')
+    expect(screen.getByText('청소')).toBeInTheDocument()
+  })
+
+  it('빈 값으로 수정하면 원래 내용을 유지한다', async () => {
+    render(<App />)
+    const user = await addTodo('빨래')
+    await user.dblClick(screen.getByText('빨래'))
+    await user.clear(screen.getByLabelText('할 일 수정'))
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('빨래')).toBeInTheDocument()
+  })
+
+  it('새로고침(재렌더링) 후에도 목록이 유지된다', async () => {
+    const { unmount } = render(<App />)
+    await addTodo('저장 확인')
+    unmount()
+    render(<App />)
+    expect(screen.getByText('저장 확인')).toBeInTheDocument()
+  })
+})
