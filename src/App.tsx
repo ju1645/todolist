@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Todo } from './types/todo'
 import './App.css'
 
-const STORAGE_KEY = 'todo-app/todos'
+const STORAGE_KEY = 'todolist/todos'
 
 // localStorage에서 저장된 할 일 목록 불러오기
 function loadTodos(): Todo[] {
