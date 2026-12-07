@@ -1,4 +1,4 @@
-# Todo App
+# Todolist
 
 간단한 할 일 관리 웹 앱입니다.
 

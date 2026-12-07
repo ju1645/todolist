@@ -29,9 +29,29 @@
 
 .brand {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo-mark {
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(37, 99, 235, 0.28));
+}
+
+.logo-text {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: var(--text);
+}
+
+.logo-accent {
+  color: var(--primary);
 }
 
 .topbar-actions {

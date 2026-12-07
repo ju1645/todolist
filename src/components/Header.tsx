@@ -4,6 +4,7 @@ import type { SyncStatus } from '../hooks/useTodos'
 import type { Theme } from '../hooks/useTheme'
 import { supabase } from '../lib/supabase'
 import { MoonIcon, SunIcon } from './Icons'
+import { Logo } from './Logo'
 
 function StatusPill({ status, pendingCount }: { status: SyncStatus; pendingCount: number }) {
   const text = {
@@ -82,7 +83,9 @@ export function Header({
   const next = theme === 'dark' ? '라이트' : '다크'
   return (
     <header className="topbar">
-      <h1 className="brand">할 일</h1>
+      <h1 className="brand" aria-label="Todolist">
+        <Logo />
+      </h1>
       <div className="topbar-actions">
         {supabase && <StatusPill status={status} pendingCount={pendingCount} />}
         <button
