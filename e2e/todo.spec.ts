@@ -122,3 +122,25 @@ test("마감일 화살표 버튼", async ({ page }) => {
   await page.getByLabel("할 일 수정").press("Enter")
   await expect(page.getByText(/오늘/)).toBeVisible()
 })
+
+test("우선순위 지정 및 우선순위순 정렬", async ({ page }) => {
+  await page.goto("/")
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+
+  const input = page.getByLabel("새 할 일")
+  for (const [text, priority] of [["나중에 할 일", "low"], ["보통 할 일", "medium"], ["급한 일", "high"]]) {
+    await page.getByLabel("우선순위", { exact: true }).selectOption(priority)
+    await input.fill(text)
+    await input.press("Enter")
+  }
+  await expect(page.locator(".priority-high", { hasText: "높음" })).toBeVisible()
+
+  await page.getByLabel("정렬").selectOption("priority")
+  await expect(page.locator(".todo-text")).toHaveText(["급한 일", "보통 할 일", "나중에 할 일"])
+
+  // 새로고침 후에도 정렬 유지
+  await page.reload()
+  await expect(page.locator(".todo-text")).toHaveText(["급한 일", "보통 할 일", "나중에 할 일"])
+  await page.evaluate(() => localStorage.clear())
+})

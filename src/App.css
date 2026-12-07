@@ -6,11 +6,23 @@
 
 .todo-form {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-bottom: 16px;
 }
 
-.todo-form > input {
+.form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.form-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-row > input {
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
@@ -30,10 +42,58 @@ button {
   cursor: pointer;
 }
 
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .filters {
   display: flex;
   gap: 6px;
-  margin-bottom: 12px;
+}
+
+.sort-select,
+.priority-select {
+  padding: 5px 8px;
+  font-size: 0.85rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #555;
+}
+
+.priority-select.priority-high {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* 우선순위 배지 */
+.todo-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.priority {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  border-radius: 4px;
+}
+
+.priority-high {
+  background: #fee2e2;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.priority-low {
+  background: #f1f1f1;
+  color: #888;
 }
 
 .filters button {
@@ -89,6 +149,7 @@ button {
 
 .edit-fields {
   display: flex;
+  flex-wrap: wrap;
   flex: 1;
   gap: 6px;
   min-width: 0;
@@ -107,7 +168,13 @@ button {
   color: #555;
 }
 
-.due-arrow:hover {
+.todo-list li .due-arrow {
+  background: #eee;
+  color: #555;
+}
+
+.due-arrow:hover,
+.todo-list li .due-arrow:hover {
   background: #ddd;
 }
 

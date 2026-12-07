@@ -62,6 +62,16 @@ describe('App', () => {
     expect(screen.getByText('빨래')).toBeInTheDocument()
   })
 
+  it('최신순: 새로 추가한 할 일이 맨 위에 온다', async () => {
+    render(<App />)
+    await addTodo('첫 번째')
+    await addTodo('두 번째')
+    await addTodo('세 번째')
+    const texts = screen.getAllByRole('listitem').map((li) => li.querySelector('.todo-text')!.textContent)
+    expect(texts).toEqual(['세 번째', '두 번째', '첫 번째'])
+    expect(screen.getByLabelText('정렬')).toHaveValue('created')
+  })
+
   it('새로고침(재렌더링) 후에도 목록이 유지된다', async () => {
     const { unmount } = render(<App />)
     await addTodo('저장 확인')
@@ -74,8 +84,8 @@ describe('App', () => {
     render(<App />)
     await addTodo("할 일 A")
     const user = await addTodo("할 일 B")
-    // B만 완료 처리
-    await user.click(screen.getAllByLabelText("완료")[1])
+    // B만 완료 처리 (최신순이라 맨 위)
+    await user.click(screen.getAllByLabelText("완료")[0])
 
     await user.click(screen.getByRole("button", { name: "진행 중" }))
     expect(screen.getByText("할 일 A")).toBeInTheDocument()
@@ -106,7 +116,8 @@ describe('App', () => {
     // 완료 항목이 없으면 버튼이 보이지 않음
     expect(screen.queryByRole("button", { name: /완료 항목 지우기/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getAllByLabelText("완료")[1])
+    // "지울 항목"(나중 추가)이 최신순으로 맨 위
+    await user.click(screen.getAllByLabelText("완료")[0])
     await user.click(screen.getByRole("button", { name: "완료 항목 지우기 (1)" }))
 
     expect(confirm).toHaveBeenCalledWith("완료한 할 일 1개를 삭제할까요?")
@@ -231,5 +242,63 @@ describe('App', () => {
     expect(screen.getByLabelText("마감일 수정")).toHaveValue(addDays(today, 1))
     await user.type(screen.getByLabelText("할 일 수정"), "{Enter}")
     expect(screen.getByText(/내일/)).toBeInTheDocument()
+  })
+
+  it("우선순위를 골라 추가하면 배지가 표시되고, 보통은 표시하지 않는다", async () => {
+    render(<App />)
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByLabelText("우선순위"), "high")
+    await addTodo("급한 일")
+    // 추가 후 우선순위는 다시 보통으로
+    expect(screen.getByLabelText("우선순위")).toHaveValue("medium")
+    await addTodo("평범한 일")
+
+    expect(screen.getByText("높음", { selector: "span" })).toHaveClass("priority-high")
+    expect(screen.getAllByText(/높음|낮음/, { selector: "span" })).toHaveLength(1)
+  })
+
+  it("수정 모드에서 우선순위를 바꿀 수 있다", async () => {
+    localStorage.setItem(
+      "todolist/todos",
+      JSON.stringify([{ id: "1", text: "예전 항목", done: false, createdAt: 0 }]),
+    )
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole("button", { name: "수정" }))
+    // 우선순위 없던 예전 항목은 보통으로 열림
+    expect(screen.getByLabelText("우선순위 수정")).toHaveValue("medium")
+    await user.selectOptions(screen.getByLabelText("우선순위 수정"), "low")
+    // 선택 박스로 포커스가 옮겨가도 수정 모드 유지
+    expect(screen.getByLabelText("할 일 수정")).toBeInTheDocument()
+    await user.type(screen.getByLabelText("할 일 수정"), "{Enter}")
+    expect(screen.getByText("낮음", { selector: "span" })).toHaveClass("priority-low")
+  })
+
+  it("정렬을 바꾸면 순서가 바뀌고, 선택이 저장된다", async () => {
+    localStorage.setItem(
+      "todolist/todos",
+      JSON.stringify([
+        { id: "1", text: "낮은 일", done: false, createdAt: 1, priority: "low", dueDate: "2026-01-01" },
+        { id: "2", text: "높은 일", done: false, createdAt: 2, priority: "high", dueDate: "2026-12-31" },
+        { id: "3", text: "보통 일", done: false, createdAt: 3 },
+      ]),
+    )
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    const texts = () => screen.getAllByRole("listitem").map((li) => li.querySelector(".todo-text")!.textContent)
+
+    // 기본은 최신순
+    expect(texts()).toEqual(["보통 일", "높은 일", "낮은 일"])
+    await user.selectOptions(screen.getByLabelText("정렬"), "priority")
+    expect(texts()).toEqual(["높은 일", "보통 일", "낮은 일"])
+    await user.selectOptions(screen.getByLabelText("정렬"), "due")
+    expect(texts()).toEqual(["낮은 일", "높은 일", "보통 일"])
+
+    // 다시 열어도 정렬 선택 유지
+    await user.selectOptions(screen.getByLabelText("정렬"), "priority")
+    unmount()
+    render(<App />)
+    expect(screen.getByLabelText("정렬")).toHaveValue("priority")
+    expect(texts()).toEqual(["높은 일", "보통 일", "낮은 일"])
   })
 })

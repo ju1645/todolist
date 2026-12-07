@@ -1,10 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FocusEvent, FormEvent, KeyboardEvent } from 'react'
-import type { Todo } from './types/todo'
+import type { Priority, Todo } from './types/todo'
 import { addDays, describeDue, toDateString } from './utils/date'
+import { sortTodos } from './utils/sort'
+import type { SortOrder } from './utils/sort'
 import './App.css'
 
 const STORAGE_KEY = 'todolist/todos'
+const SORT_KEY = 'todolist/sort'
+
+const PRIORITIES: { value: Priority; label: string }[] = [
+  { value: 'high', label: '높음' },
+  { value: 'medium', label: '보통' },
+  { value: 'low', label: '낮음' },
+]
+
+const SORT_ORDERS: { value: SortOrder; label: string }[] = [
+  { value: 'created', label: '최신순' },
+  { value: 'priority', label: '우선순위순' },
+  { value: 'due', label: '마감일순' },
+]
 
 // 목록 필터 종류
 type Filter = 'all' | 'active' | 'done'
@@ -25,6 +40,47 @@ function loadTodos(): Todo[] {
   }
 }
 
+function loadSortOrder(): SortOrder {
+  const saved = localStorage.getItem(SORT_KEY)
+  return SORT_ORDERS.some((o) => o.value === saved) ? (saved as SortOrder) : 'created'
+}
+
+// 우선순위 선택 박스
+function PrioritySelect({
+  value,
+  onChange,
+  label,
+  onKeyDown,
+}: {
+  value: Priority
+  onChange: (value: Priority) => void
+  label: string
+  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void
+}) {
+  return (
+    <select
+      className={`priority-select priority-${value}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value as Priority)}
+      onKeyDown={onKeyDown}
+      aria-label={label}
+    >
+      {PRIORITIES.map((p) => (
+        <option key={p.value} value={p.value}>
+          {p.label}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+// 우선순위 표시 (보통은 표시하지 않아 화면을 단순하게 유지)
+function PriorityBadge({ priority }: { priority: Priority }) {
+  if (priority === 'medium') return null
+  const label = PRIORITIES.find((p) => p.value === priority)!.label
+  return <span className={`priority priority-${priority}`}>{label}</span>
+}
+
 // 마감일 표시 (완료된 항목은 강조하지 않음)
 function DueBadge({ due, today, done }: { due: string; today: string; done: boolean }) {
   const { label, status } = describeDue(due, today)
@@ -41,7 +97,7 @@ function DueDateField({
   value: string
   onChange: (value: string) => void
   label: string
-  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void
+  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void
 }) {
   // 비어 있으면 오늘을 기준으로 이동
   const shift = (days: number) => onChange(addDays(value || toDateString(), days))
@@ -85,18 +141,25 @@ function App() {
   const [input, setInput] = useState('')
   // 마감일 기본값은 오늘 (지우면 마감일 없이 추가)
   const [dueInput, setDueInput] = useState(() => toDateString())
+  const [priorityInput, setPriorityInput] = useState<Priority>('medium')
   // 수정 중인 항목 id와 입력값
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [editDue, setEditDue] = useState('')
+  const [editPriority, setEditPriority] = useState<Priority>('medium')
   // Esc로 취소할 때 뒤따르는 blur에서 저장되지 않도록 막는 플래그
   const cancelEditRef = useRef(false)
   const [filter, setFilter] = useState<Filter>('all')
+  const [sortOrder, setSortOrder] = useState<SortOrder>(loadSortOrder)
 
   // 목록이 바뀔 때마다 저장
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(todos))
   }, [todos])
+
+  useEffect(() => {
+    localStorage.setItem(SORT_KEY, sortOrder)
+  }, [sortOrder])
 
   const addTodo = (e: FormEvent) => {
     e.preventDefault()
@@ -109,12 +172,14 @@ function App() {
         text,
         done: false,
         createdAt: Date.now(),
+        priority: priorityInput,
         ...(dueInput && { dueDate: dueInput }),
       },
     ])
     setInput('')
     // 추가 후 다시 오늘로 (자정을 넘겨 켜 둔 경우도 새 날짜로)
     setDueInput(toDateString())
+    setPriorityInput('medium')
   }
 
   const toggleTodo = (id: string) =>
@@ -128,6 +193,7 @@ function App() {
     setEditingId(todo.id)
     setEditText(todo.text)
     setEditDue(todo.dueDate ?? '')
+    setEditPriority(todo.priority ?? 'medium')
   }
 
   const saveEdit = () => {
@@ -141,6 +207,7 @@ function App() {
         return {
           ...rest,
           text: text || t.text,
+          priority: editPriority,
           ...(editDue && { dueDate: editDue }),
         }
       }),
@@ -148,7 +215,7 @@ function App() {
     setEditingId(null)
   }
 
-  // 수정 영역(텍스트 + 마감일) 밖으로 포커스가 나갈 때만 저장
+  // 수정 영역(텍스트 + 우선순위 + 마감일) 밖으로 포커스가 나갈 때만 저장
   const handleEditBlur = (e: FocusEvent<HTMLDivElement>) => {
     if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
     saveEdit()
@@ -159,7 +226,7 @@ function App() {
     setEditingId(null)
   }
 
-  const handleEditKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const handleEditKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     // 한글 조합 중 Enter는 무시 (마지막 글자 중복/잘림 방지)
     if (e.nativeEvent.isComposing) return
     if (e.key === 'Enter') saveEdit()
@@ -175,9 +242,10 @@ function App() {
     setTodos((prev) => prev.filter((t) => !t.done))
   }
 
-  // 현재 필터에 맞는 항목만 표시
-  const visibleTodos = todos.filter((t) =>
-    filter === 'active' ? !t.done : filter === 'done' ? t.done : true,
+  // 현재 필터에 맞는 항목만, 선택한 순서로 표시
+  const visibleTodos = sortTodos(
+    todos.filter((t) => (filter === 'active' ? !t.done : filter === 'done' ? t.done : true)),
+    sortOrder,
   )
   const currentFilter = FILTERS.find((f) => f.value === filter)!
   const today = toDateString()
@@ -187,28 +255,47 @@ function App() {
       <h1>할 일 목록</h1>
 
       <form className="todo-form" onSubmit={addTodo}>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="할 일을 입력하세요"
-          aria-label="새 할 일"
-        />
-        <DueDateField value={dueInput} onChange={setDueInput} label="마감일" />
-        <button type="submit">추가</button>
+        <div className="form-row">
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="할 일을 입력하세요"
+            aria-label="새 할 일"
+          />
+          <button type="submit">추가</button>
+        </div>
+        <div className="form-options">
+          <PrioritySelect value={priorityInput} onChange={setPriorityInput} label="우선순위" />
+          <DueDateField value={dueInput} onChange={setDueInput} label="마감일" />
+        </div>
       </form>
 
-      <div className="filters" role="group" aria-label="필터">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            className={filter === f.value ? 'active' : ''}
-            aria-pressed={filter === f.value}
-            onClick={() => setFilter(f.value)}
-          >
-            {f.label}
-          </button>
-        ))}
+      <div className="toolbar">
+        <div className="filters" role="group" aria-label="필터">
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              className={filter === f.value ? 'active' : ''}
+              aria-pressed={filter === f.value}
+              onClick={() => setFilter(f.value)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <select
+          className="sort-select"
+          value={sortOrder}
+          onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+          aria-label="정렬"
+        >
+          {SORT_ORDERS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {visibleTodos.length === 0 ? (
@@ -236,6 +323,12 @@ function App() {
                       aria-label="할 일 수정"
                       autoFocus
                     />
+                    <PrioritySelect
+                      value={editPriority}
+                      onChange={setEditPriority}
+                      onKeyDown={handleEditKeyDown}
+                      label="우선순위 수정"
+                    />
                     <DueDateField
                       value={editDue}
                       onChange={setEditDue}
@@ -245,13 +338,16 @@ function App() {
                   </div>
                 ) : (
                   <div className="todo-content">
-                    <span
-                      className="todo-text"
-                      onDoubleClick={() => startEdit(todo)}
-                      title="더블클릭해서 수정"
-                    >
-                      {todo.text}
-                    </span>
+                    <div className="todo-title">
+                      <PriorityBadge priority={todo.priority ?? 'medium'} />
+                      <span
+                        className="todo-text"
+                        onDoubleClick={() => startEdit(todo)}
+                        title="더블클릭해서 수정"
+                      >
+                        {todo.text}
+                      </span>
+                    </div>
                     {todo.dueDate && <DueBadge due={todo.dueDate} today={today} done={todo.done} />}
                   </div>
                 )}
