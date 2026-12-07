@@ -268,4 +268,26 @@ button {
   .edit-input {
     font-size: 16px;
   }
+
+  /* 우선순위 + 날짜는 한 줄에, 미리보기만 아래 줄로 */
+  .form-options {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .form-options .due-field {
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .form-options .due-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .form-options .due-preview {
+    flex-basis: 100%;
+    margin: 4px 0 0 2px;
+  }
 }
