@@ -18,6 +18,7 @@
 
 .form-options {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -253,4 +254,18 @@ button {
 .summary {
   color: #777;
   font-size: 0.9rem;
+}
+
+/* 휴대폰: iOS Safari는 16px 미만 입력칸에 포커스하면 화면을 확대하므로 16px로 */
+@media (max-width: 480px) {
+  .app {
+    margin-top: 24px;
+  }
+
+  .due-input,
+  .priority-select,
+  .sort-select,
+  .edit-input {
+    font-size: 16px;
+  }
 }
