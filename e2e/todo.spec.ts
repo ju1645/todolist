@@ -91,11 +91,11 @@ test("마감일 지정 및 수정", async ({ page }) => {
   await page.getByLabel("새 할 일").fill("치과 예약")
   await page.getByLabel("마감일", { exact: true }).fill(tomorrow)
   await page.getByRole("button", { name: "추가" }).click()
-  await expect(page.getByText(/내일/)).toBeVisible()
+  await expect(page.getByText(/📅.*내일/)).toBeVisible()
 
   // 새로고침 후에도 마감일 유지
   await page.reload()
-  await expect(page.getByText(/내일/)).toBeVisible()
+  await expect(page.getByText(/📅.*내일/)).toBeVisible()
 
   // 수정 모드에서 마감일 제거
   await page.getByRole("button", { name: "수정" }).click()
@@ -113,14 +113,14 @@ test("마감일 화살표 버튼", async ({ page }) => {
   await page.getByLabel("새 할 일").fill("화살표 테스트")
   await page.getByRole("button", { name: "마감일 하루 후" }).click()
   await page.getByRole("button", { name: "추가" }).click()
-  await expect(page.getByText(/내일/)).toBeVisible()
+  await expect(page.getByText(/📅.*내일/)).toBeVisible()
 
   // 수정 모드: 화살표 클릭 후에도 수정 모드 유지 → Enter로 저장
   await page.getByRole("button", { name: "수정" }).click()
   await page.getByRole("button", { name: "마감일 수정 하루 전" }).click()
   await expect(page.getByLabel("할 일 수정")).toBeVisible()
   await page.getByLabel("할 일 수정").press("Enter")
-  await expect(page.getByText(/오늘/)).toBeVisible()
+  await expect(page.getByText(/📅.*오늘/)).toBeVisible()
 })
 
 test("우선순위 지정 및 우선순위순 정렬", async ({ page }) => {

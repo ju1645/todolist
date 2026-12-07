@@ -147,7 +147,7 @@ describe('App', () => {
     fireEvent.change(due, { target: { value: tomorrow } })
     await user.click(screen.getByRole("button", { name: "추가" }))
 
-    expect(screen.getByText(/내일/)).toHaveClass("due-soon")
+    expect(screen.getByText(/📅.*내일/)).toHaveClass("due-soon")
     // 추가 후 마감일 입력칸은 다시 오늘로
     expect(due.value).toBe(toDateString())
   })
@@ -160,9 +160,9 @@ describe('App', () => {
     )
     const user = userEvent.setup()
     render(<App />)
-    expect(screen.getByText(/1일 지남/)).toHaveClass("due-overdue")
+    expect(screen.getByText(/📅.*1일 지남/)).toHaveClass("due-overdue")
     await user.click(screen.getByLabelText("완료"))
-    expect(screen.getByText(/1일 지남/)).toHaveClass("due-later")
+    expect(screen.getByText(/📅.*1일 지남/)).toHaveClass("due-later")
   })
 
   it("수정 모드에서 마감일을 바꾸거나 지울 수 있다", async () => {
@@ -181,7 +181,7 @@ describe('App', () => {
     expect(screen.getByLabelText("할 일 수정")).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("마감일 수정"), { target: { value: today } })
     await user.keyboard("{Enter}")
-    expect(screen.getByText(/오늘/)).toHaveClass("due-today")
+    expect(screen.getByText(/📅.*오늘/)).toHaveClass("due-today")
 
     // 마감일 삭제
     await user.click(screen.getByRole("button", { name: "수정" }))
@@ -199,7 +199,7 @@ describe('App', () => {
 
     // 기본값 그대로 추가 → 오늘
     await addTodo("기본값 항목")
-    expect(screen.getByText(/오늘/)).toBeInTheDocument()
+    expect(screen.getByText(/📅.*오늘/)).toBeInTheDocument()
 
     // 마감일 지우고 추가 → 날짜 표시 없음
     fireEvent.change(due, { target: { value: "" } })
@@ -241,7 +241,7 @@ describe('App', () => {
     expect(screen.getByLabelText("할 일 수정")).toBeInTheDocument()
     expect(screen.getByLabelText("마감일 수정")).toHaveValue(addDays(today, 1))
     await user.type(screen.getByLabelText("할 일 수정"), "{Enter}")
-    expect(screen.getByText(/내일/)).toBeInTheDocument()
+    expect(screen.getByText(/📅.*내일/)).toBeInTheDocument()
   })
 
   it("우선순위를 골라 추가하면 배지가 표시되고, 보통은 표시하지 않는다", async () => {
@@ -300,5 +300,16 @@ describe('App', () => {
     render(<App />)
     expect(screen.getByLabelText("정렬")).toHaveValue("priority")
     expect(texts()).toEqual(["높은 일", "보통 일", "낮은 일"])
+  })
+
+  it("마감일 칸 옆에 한국어 날짜 미리보기가 표시된다 (#6)", async () => {
+    render(<App />)
+    const user = userEvent.setup()
+    const preview = () => document.querySelector(".due-preview")!.textContent
+    expect(preview()).toMatch(/· 오늘$/)
+    await user.click(screen.getByRole("button", { name: "마감일 하루 후" }))
+    expect(preview()).toMatch(/^\d+\/\d+ \([일월화수목금토]\) · 내일$/)
+    fireEvent.change(screen.getByLabelText("마감일"), { target: { value: "" } })
+    expect(preview()).toBe("마감일 없음")
   })
 })

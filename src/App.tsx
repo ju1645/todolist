@@ -93,11 +93,14 @@ function DueDateField({
   onChange,
   label,
   onKeyDown,
+  showPreview = false,
 }: {
   value: string
   onChange: (value: string) => void
   label: string
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void
+  // 브라우저 언어와 상관없이 읽기 쉬운 한국어 날짜 미리보기 (#6)
+  showPreview?: boolean
 }) {
   // 비어 있으면 오늘을 기준으로 이동
   const shift = (days: number) => onChange(addDays(value || toDateString(), days))
@@ -132,6 +135,11 @@ function DueDateField({
       >
         ▶
       </button>
+      {showPreview && (
+        <span className="due-preview" aria-live="polite">
+          {value ? describeDue(value, toDateString()).label : '마감일 없음'}
+        </span>
+      )}
     </div>
   )
 }
@@ -266,7 +274,7 @@ function App() {
         </div>
         <div className="form-options">
           <PrioritySelect value={priorityInput} onChange={setPriorityInput} label="우선순위" />
-          <DueDateField value={dueInput} onChange={setDueInput} label="마감일" />
+          <DueDateField value={dueInput} onChange={setDueInput} label="마감일" showPreview />
         </div>
       </form>
 
