@@ -4,13 +4,15 @@
 
 👉 **바로 사용하기: https://ju1645.github.io/todolist/** (PC·휴대폰 모두 가능)
 
-> 할 일 데이터는 각 기기의 브라우저에만 저장됩니다. (PC와 휴대폰 간 동기화 없음)
+> 로그인하지 않으면 할 일은 각 기기의 브라우저에만 저장됩니다.
+> **로그인하면** PC·휴대폰 등 여러 기기에서 같은 할 일 목록을 실시간으로 동기화합니다.
 
 ## 기술 스택
 
 - [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
 - [Vite](https://vite.dev/) (개발 서버 / 빌드)
 - [oxlint](https://oxc.rs/) (린트)
+- [Supabase](https://supabase.com/) (로그인 · 데이터베이스 · 실시간 동기화)
 - [Vitest](https://vitest.dev/) + Testing Library (단위 테스트)
 - [Playwright](https://playwright.dev/) (브라우저 E2E 테스트)
 
@@ -25,6 +27,7 @@
 - [x] 마감일 (기본값 오늘, ◀ ▶ 버튼으로 하루씩 이동, 지남/오늘/임박 색상 표시)
 - [x] 우선순위 (높음 / 보통 / 낮음)
 - [x] 정렬 (최신순 / 우선순위순 / 마감일순, 선택 유지)
+- [x] 로그인(이메일 + 비밀번호) 및 기기 간 실시간 동기화 (Supabase)
 
 ## 시작하기
 
@@ -36,6 +39,23 @@ npm run lint    # 린트 검사
 npm test        # 단위 테스트
 npm run test:e2e  # 브라우저 E2E 테스트 (최초 1회: npx playwright install chromium)
 ```
+
+## 로그인 / 동기화 설정 (Supabase)
+
+설정하지 않아도 앱은 기기 저장 모드로 동작합니다. 동기화를 켜려면:
+
+1. [supabase.com](https://supabase.com/)에서 프로젝트 생성
+2. **SQL Editor**에 [`supabase/schema.sql`](supabase/schema.sql) 내용을 붙여넣고 실행
+   (todos 테이블, 본인 데이터만 접근하는 보안 정책(RLS), 실시간 동기화 설정)
+3. **Authentication → URL Configuration**
+   - Site URL: `https://ju1645.github.io/todolist/`
+   - Redirect URLs: `http://localhost:5173/**` 추가
+4. 로컬 개발: `.env.example`을 `.env.local`로 복사해 URL·Publishable key 입력
+5. 배포: 저장소 **Settings → Secrets and variables → Actions → Variables**에
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` 등록
+
+> Publishable(anon) key는 브라우저에 공개되는 용도의 키이며, 데이터 보호는 RLS 정책이 담당합니다.
+> `service_role` / secret key는 절대 앱이나 저장소에 넣지 마세요.
 
 ## 배포
 
@@ -51,7 +71,19 @@ src/
 ├── index.css      # 전역 스타일
 ├── main.tsx       # 진입점
 ├── App.test.tsx   # 단위 테스트
-├── test/setup.ts  # 테스트 공통 설정
+├── App.sync.test.tsx  # 로그인/동기화 테스트 (가짜 Supabase)
+├── components/
+│   └── AuthPanel.tsx  # 로그인 / 회원가입 / 로그아웃
+├── hooks/
+│   ├── useAuth.ts     # 로그인 상태
+│   └── useTodos.ts    # 할 일 목록 (기기 저장 ↔ 서버 저장 전환, 실시간 반영)
+├── lib/
+│   ├── supabase.ts    # Supabase 연결 (설정 없으면 비활성)
+│   ├── todoRepo.ts    # 서버 저장소 (테이블 ↔ 앱 데이터 변환)
+│   └── localTodos.ts  # 기기 저장소 (localStorage)
+├── test/
+│   ├── setup.ts         # 테스트 공통 설정
+│   └── fakeSupabase.ts  # 테스트용 가짜 Supabase
 ├── types/
 │   └── todo.ts    # Todo 타입 정의
 └── utils/
@@ -61,4 +93,6 @@ src/
     └── sort.test.ts  # 정렬 테스트
 e2e/
 └── todo.spec.ts   # 브라우저 E2E 테스트
+supabase/
+└── schema.sql     # DB 테이블 · 보안 정책
 ```

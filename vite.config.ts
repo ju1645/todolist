@@ -10,5 +10,7 @@ export default defineConfig(({ command }) => ({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     include: ['src/**/*.test.{ts,tsx}'],
+    // 테스트는 .env.local의 실제 Supabase에 연결하지 않도록 비워 둠 (동기화 테스트는 가짜 Supabase 사용)
+    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_KEY: '' },
   },
 }))

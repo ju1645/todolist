@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { FocusEvent, FormEvent, KeyboardEvent } from 'react'
 import type { Priority, Todo } from './types/todo'
 import { addDays, describeDue, toDateString } from './utils/date'
+import { AuthPanel } from './components/AuthPanel'
+import { useAuth } from './hooks/useAuth'
+import { useTodos } from './hooks/useTodos'
 import { sortTodos } from './utils/sort'
 import type { SortOrder } from './utils/sort'
 import './App.css'
 
-const STORAGE_KEY = 'todolist/todos'
 const SORT_KEY = 'todolist/sort'
 
 const PRIORITIES: { value: Priority; label: string }[] = [
@@ -29,16 +31,6 @@ const FILTERS: { value: Filter; label: string; emptyText: string }[] = [
   { value: 'active', label: '진행 중', emptyText: '진행 중인 할 일이 없어요.' },
   { value: 'done', label: '완료', emptyText: '완료한 할 일이 없어요.' },
 ]
-
-// localStorage에서 저장된 할 일 목록 불러오기
-function loadTodos(): Todo[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Todo[]) : []
-  } catch {
-    return []
-  }
-}
 
 function loadSortOrder(): SortOrder {
   const saved = localStorage.getItem(SORT_KEY)
@@ -145,7 +137,9 @@ function DueDateField({
 }
 
 function App() {
-  const [todos, setTodos] = useState<Todo[]>(loadTodos)
+  const { user, ready } = useAuth()
+  const { todos, loading, error, localCount, add, update, remove, reload, importLocal, dismissLocal } =
+    useTodos(user)
   const [input, setInput] = useState('')
   // 마감일 기본값은 오늘 (지우면 마감일 없이 추가)
   const [dueInput, setDueInput] = useState(() => toDateString())
@@ -160,11 +154,6 @@ function App() {
   const [filter, setFilter] = useState<Filter>('all')
   const [sortOrder, setSortOrder] = useState<SortOrder>(loadSortOrder)
 
-  // 목록이 바뀔 때마다 저장
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos))
-  }, [todos])
-
   useEffect(() => {
     localStorage.setItem(SORT_KEY, sortOrder)
   }, [sortOrder])
@@ -173,28 +162,23 @@ function App() {
     e.preventDefault()
     const text = input.trim()
     if (!text) return
-    setTodos((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        text,
-        done: false,
-        createdAt: Date.now(),
-        priority: priorityInput,
-        ...(dueInput && { dueDate: dueInput }),
-      },
-    ])
+    add({
+      id: crypto.randomUUID(),
+      text,
+      done: false,
+      createdAt: Date.now(),
+      priority: priorityInput,
+      ...(dueInput && { dueDate: dueInput }),
+    })
     setInput('')
     // 추가 후 다시 오늘로 (자정을 넘겨 켜 둔 경우도 새 날짜로)
     setDueInput(toDateString())
     setPriorityInput('medium')
   }
 
-  const toggleTodo = (id: string) =>
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)))
+  const toggleTodo = (todo: Todo) => update(todo.id, { done: !todo.done })
 
-  const removeTodo = (id: string) =>
-    setTodos((prev) => prev.filter((t) => t.id !== id))
+  const removeTodo = (id: string) => remove([id])
 
   const startEdit = (todo: Todo) => {
     cancelEditRef.current = false
@@ -207,19 +191,12 @@ function App() {
   const saveEdit = () => {
     if (cancelEditRef.current || editingId === null) return
     const text = editText.trim()
-    setTodos((prev) =>
-      prev.map((t) => {
-        if (t.id !== editingId) return t
-        // 빈 텍스트면 원래 내용 유지, 마감일은 비우면 삭제
-        const { dueDate: _old, ...rest } = t
-        return {
-          ...rest,
-          text: text || t.text,
-          priority: editPriority,
-          ...(editDue && { dueDate: editDue }),
-        }
-      }),
-    )
+    // 빈 텍스트면 원래 내용 유지, 마감일은 비우면 삭제
+    update(editingId, {
+      ...(text && { text }),
+      priority: editPriority,
+      dueDate: editDue || undefined,
+    })
     setEditingId(null)
   }
 
@@ -247,7 +224,7 @@ function App() {
   // 완료된 항목 일괄 삭제 (되돌릴 수 없으므로 한 번 확인)
   const clearDone = () => {
     if (!window.confirm(`완료한 할 일 ${doneCount}개를 삭제할까요?`)) return
-    setTodos((prev) => prev.filter((t) => !t.done))
+    remove(todos.filter((t) => t.done).map((t) => t.id))
   }
 
   // 현재 필터에 맞는 항목만, 선택한 순서로 표시
@@ -261,6 +238,31 @@ function App() {
   return (
     <main className="app">
       <h1>할 일 목록</h1>
+
+      <AuthPanel user={user} />
+
+      {error && (
+        <div className="notice error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="link-button" onClick={reload}>
+            다시 불러오기
+          </button>
+        </div>
+      )}
+
+      {localCount > 0 && (
+        <div className="notice">
+          <span>이 기기에 저장된 할 일 {localCount}개가 있어요. 계정으로 옮길까요?</span>
+          <span className="notice-actions">
+            <button type="button" onClick={importLocal}>
+              옮기기
+            </button>
+            <button type="button" className="link-button" onClick={dismissLocal}>
+              나중에
+            </button>
+          </span>
+        </div>
+      )}
 
       <form className="todo-form" onSubmit={addTodo}>
         <div className="form-row">
@@ -306,7 +308,9 @@ function App() {
         </select>
       </div>
 
-      {visibleTodos.length === 0 ? (
+      {!ready || loading ? (
+        <p className="empty">불러오는 중…</p>
+      ) : visibleTodos.length === 0 ? (
         <p className="empty">
           {todos.length === 0 ? FILTERS[0].emptyText : currentFilter.emptyText}
         </p>
@@ -318,7 +322,7 @@ function App() {
                 <input
                   type="checkbox"
                   checked={todo.done}
-                  onChange={() => toggleTodo(todo.id)}
+                  onChange={() => toggleTodo(todo)}
                   aria-label="완료"
                 />
                 {editingId === todo.id ? (
