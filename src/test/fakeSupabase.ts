@@ -4,11 +4,16 @@ import type { TodoRow } from '../lib/todoRepo'
 type Listener = (event: string, session: unknown) => void
 
 export function createFakeSupabase() {
-  const db = { rows: [] as TodoRow[] }
+  // offline: true 이면 모든 DB 요청이 네트워크 오류로 실패
+  const db = { rows: [] as TodoRow[], offline: false }
   let session: { user: { id: string; email: string } } | null = null
   const listeners = new Set<Listener>()
   const emit = (event: string) => listeners.forEach((cb) => cb(event, session))
   const ok = <T>(data: T) => Promise.resolve({ data, error: null })
+  const net = <T>(data: T) =>
+    db.offline
+      ? Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' } })
+      : ok(data)
 
   const auth = {
     getSession: () => ok({ session }),
@@ -31,8 +36,9 @@ export function createFakeSupabase() {
   }
 
   const from = () => ({
-    select: () => ({ order: () => ok([...db.rows].sort((a, b) => a.created_at - b.created_at)) }),
+    select: () => ({ order: () => net([...db.rows].sort((a, b) => a.created_at - b.created_at)) }),
     upsert: (list: TodoRow[]) => {
+      if (db.offline) return net(null)
       for (const row of list) {
         db.rows = db.rows.filter((r) => r.id !== row.id).concat(row)
       }
@@ -40,12 +46,14 @@ export function createFakeSupabase() {
     },
     update: (patch: Partial<TodoRow>) => ({
       eq: (_col: string, id: string) => {
+        if (db.offline) return net(null)
         db.rows = db.rows.map((r) => (r.id === id ? { ...r, ...patch } : r))
         return ok(null)
       },
     }),
     delete: () => ({
       in: (_col: string, ids: string[]) => {
+        if (db.offline) return net(null)
         db.rows = db.rows.filter((r) => !ids.includes(r.id))
         return ok(null)
       },

@@ -28,6 +28,8 @@
 - [x] 우선순위 (높음 / 보통 / 낮음)
 - [x] 정렬 (최신순 / 우선순위순 / 마감일순, 선택 유지)
 - [x] 로그인(이메일 + 비밀번호) 및 기기 간 실시간 동기화 (Supabase)
+- [x] 오프라인 대기열 (인터넷이 끊겨도 변경 보관 후 자동 전송)
+- [x] 다크모드 (기본 라이트, 버튼으로 전환)
 
 ## 시작하기
 
@@ -73,13 +75,17 @@ src/
 ├── App.test.tsx   # 단위 테스트
 ├── App.sync.test.tsx  # 로그인/동기화 테스트 (가짜 Supabase)
 ├── components/
-│   └── AuthPanel.tsx  # 로그인 / 회원가입 / 로그아웃
+│   ├── Header.tsx     # 상단 바 (동기화 상태, 테마, 계정 메뉴)
+│   ├── LoginModal.tsx # 로그인 / 회원가입 창
+│   └── Icons.tsx      # 아이콘
 ├── hooks/
 │   ├── useAuth.ts     # 로그인 상태
-│   └── useTodos.ts    # 할 일 목록 (기기 저장 ↔ 서버 저장 전환, 실시간 반영)
+│   ├── useTheme.ts    # 다크모드
+│   └── useTodos.ts    # 할 일 목록 (기기 저장 ↔ 서버 저장 전환, 실시간 반영, 오프라인 대기열)
 ├── lib/
 │   ├── supabase.ts    # Supabase 연결 (설정 없으면 비활성)
 │   ├── todoRepo.ts    # 서버 저장소 (테이블 ↔ 앱 데이터 변환)
+│   ├── pendingQueue.ts # 오프라인 대기열 · 마지막 목록 보관
 │   └── localTodos.ts  # 기기 저장소 (localStorage)
 ├── test/
 │   ├── setup.ts         # 테스트 공통 설정

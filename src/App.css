@@ -1,19 +1,315 @@
+/* ───────── 레이아웃 ───────── */
 .app {
-  max-width: 560px;
-  margin: 48px auto;
-  padding: 0 16px;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 16px calc(48px + env(safe-area-inset-bottom));
 }
 
-.todo-form {
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  transition: background-color 0.2s;
+}
+
+/* ───────── 상단 바 ───────── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(14px + env(safe-area-inset-top)) 4px 14px;
+  margin-bottom: 4px;
+  background: var(--bg);
+  transition: background-color 0.2s;
+}
+
+.brand {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.status-synced {
+  background: var(--primary-weak);
+  color: var(--primary);
+}
+
+.status-synced .status-dot,
+.status-syncing .status-dot {
+  background: var(--primary);
+}
+
+.status-syncing .status-dot {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.status-offline {
+  background: var(--orange-weak);
+  color: var(--orange);
+}
+
+.status-offline .status-dot {
+  background: var(--orange);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* 상단 바는 배경색과 같으므로 버튼/상태 표시는 카드색으로 구분 */
+.topbar .btn-secondary,
+.topbar .status-local {
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.topbar .btn-secondary:hover {
+  background: var(--fill-hover);
+}
+
+/* 계정 메뉴 */
+.account {
+  position: relative;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.14),
+    0 0 0 1px var(--border);
+  animation: pop 0.15s ease-out;
+}
+
+.menu-email {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.menu-item {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.menu-item:hover {
+  background: var(--fill);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* ───────── 버튼 공통 ───────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+.btn-sm {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover:not([disabled]) {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+.btn-secondary:hover {
+  background: var(--fill-hover);
+}
+
+.btn-text {
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-text:hover {
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--text-3);
+  flex-shrink: 0;
+  transition: background-color 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+.icon-btn.danger:hover {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+
+/* ───────── 안내 배너 ───────── */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--primary-weak);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.notice.error {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+
+.notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ───────── 입력 카드 ───────── */
+.composer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
 }
 
 .form-row {
   display: flex;
   gap: 8px;
+}
+
+.form-row > input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 16px;
+}
+
+.form-row > input::placeholder {
+  color: var(--text-3);
+}
+
+.form-row > input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .form-options {
@@ -23,156 +319,187 @@
   gap: 8px;
 }
 
-.form-row > input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-}
-
-button {
-  padding: 8px 14px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 8px;
-  background: #4f46e5;
-  color: #fff;
+/* 선택 박스 (우선순위, 정렬) */
+.select {
+  appearance: none;
+  height: 36px;
+  padding: 0 30px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-/* 로그인 / 동기화 */
-.auth-bar {
+.select:hover {
+  background-color: var(--fill-hover);
+}
+
+.priority-select.priority-high {
+  color: var(--danger);
+}
+
+/* 마감일 입력 */
+.due-field {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 16px;
-  font-size: 0.85rem;
-  color: #666;
-}
-
-.link-button {
-  padding: 4px 6px;
-  background: transparent;
-  color: #4f46e5;
-  text-decoration: underline;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 14px;
-  border: 1px solid #e5e5e5;
-  border-radius: 10px;
-  background: #fff;
-}
-
-.auth-form input {
-  padding: 10px 12px;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-}
-
-.auth-tabs {
-  display: flex;
-  gap: 6px;
-}
-
-.auth-tabs button {
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  background: #eee;
-  color: #555;
-}
-
-.auth-tabs button.active {
-  background: #4f46e5;
-  color: #fff;
-}
-
-.auth-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.auth-actions button[disabled] {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.auth-message {
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-.auth-message.error {
-  color: #dc2626;
-}
-
-.auth-message.info {
-  color: #15803d;
-}
-
-.notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #eef2ff;
-  font-size: 0.88rem;
-}
-
-.notice.error {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.notice-actions {
-  display: flex;
   gap: 4px;
 }
 
+.due-arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+.due-arrow:hover {
+  background: var(--fill-hover);
+}
+
+.due-input {
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.due-preview {
+  margin-left: 4px;
+  color: var(--text-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ───────── 필터 / 정렬 ───────── */
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin: 0 4px 12px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--fill-hover);
+}
+
+[data-theme='dark'] .segmented {
+  background: var(--fill);
+}
+
+.segmented button {
+  padding: 7px 14px;
+  border-radius: 9px;
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.segmented button.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.sort-select {
+  background-color: transparent;
+}
+
+/* ───────── 할 일 목록 ───────── */
+.list-card {
+  padding: 4px 8px;
   margin-bottom: 12px;
 }
 
-.filters {
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.todo-list li {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--border);
 }
 
-.sort-select,
-.priority-select {
-  padding: 5px 8px;
-  font-size: 0.85rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  background: #fff;
-  color: #555;
+.todo-list li:last-child {
+  border-bottom: 0;
 }
 
-.priority-select.priority-high {
-  color: #dc2626;
-  font-weight: 600;
+.todo-item {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
 }
 
-/* 우선순위 배지 */
+/* 둥근 체크박스 */
+.check {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.check::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.15s;
+}
+
+.check:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.check:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.todo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .todo-title {
   display: flex;
   align-items: center;
@@ -180,75 +507,64 @@ button {
   min-width: 0;
 }
 
-.priority {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  font-size: 0.72rem;
-  border-radius: 4px;
-}
-
-.priority-high {
-  background: #fee2e2;
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.priority-low {
-  background: #f1f1f1;
-  color: #888;
-}
-
-.filters button {
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  background: #eee;
-  color: #555;
-}
-
-.filters button.active {
-  background: #4f46e5;
-  color: #fff;
-}
-
-.todo-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.todo-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 4px;
-  border-bottom: 1px solid #eee;
-}
-
-.todo-list li button {
-  background: transparent;
-  color: #999;
-}
-
-.todo-item {
-  display: flex;
-  flex: 1;
-  gap: 10px;
-  align-items: center;
-  min-width: 0;
-}
-
-.todo-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .todo-text {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
   cursor: text;
   word-break: break-all;
 }
 
+.todo-list li.done .todo-text {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+}
+
+/* 우선순위 배지 */
+.priority {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.priority-high {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+
+.priority-low {
+  background: var(--fill);
+  color: var(--text-3);
+}
+
+/* 마감일 표시 */
+.due {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.due-overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* 오늘: 기본값이 오늘이라 대부분 해당되므로 굵게 강조하지 않음 (#5) */
+.due-today {
+  color: var(--orange);
+}
+
+.due-soon {
+  color: var(--yellow);
+}
+
+/* 수정 모드 */
 .edit-fields {
   display: flex;
   flex-wrap: wrap;
@@ -257,115 +573,169 @@ button {
   min-width: 0;
 }
 
-.due-field {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.due-preview {
-  margin-left: 6px;
-  font-size: 0.8rem;
-  color: #666;
-  white-space: nowrap;
-}
-
-.due-arrow {
-  padding: 4px 6px;
-  font-size: 0.7rem;
-  background: #eee;
-  color: #555;
-}
-
-.todo-list li .due-arrow {
-  background: #eee;
-  color: #555;
-}
-
-.due-arrow:hover,
-.todo-list li .due-arrow:hover {
-  background: #ddd;
-}
-
-.due-input {
-  padding: 4px 6px;
-  font-size: 0.85rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  color: #555;
-}
-
-/* 마감일 상태별 색상 */
-.due {
-  font-size: 0.78rem;
-  color: #888;
-}
-
-.due-overdue {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-/* 오늘: 마감일 기본값이 오늘이라 대부분 해당되므로 굵게 강조하지 않음 (#5) */
-.due-today {
-  color: #ea580c;
-}
-
-.due-soon {
-  color: #ca8a04;
-}
-
 .edit-input {
-  flex: 1;
-  padding: 4px 8px;
-  font-size: 1rem;
-  border: 1px solid #4f46e5;
-  border-radius: 6px;
+  flex: 1 1 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  font-size: 16px;
 }
 
-.actions {
-  display: flex;
-  gap: 2px;
+.empty {
+  margin: 0;
+  padding: 40px 0;
+  color: var(--text-3);
+  font-size: 15px;
+  text-align: center;
 }
 
-.todo-list li.done .todo-text {
-  text-decoration: line-through;
-  color: #999;
-}
-
+/* ───────── 하단 요약 ───────── */
 .footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 0 4px;
+}
+
+.summary {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 14px;
 }
 
 .clear-done {
-  padding: 6px 10px;
-  font-size: 0.85rem;
-  background: transparent;
-  color: #dc2626;
+  color: var(--danger);
 }
 
 .clear-done:hover {
-  background: #fee2e2;
+  background: var(--danger-weak);
+  color: var(--danger);
 }
 
-.empty,
-.summary {
-  color: #777;
-  font-size: 0.9rem;
+/* ───────── 로그인 창 ───────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--overlay);
+  animation: fade 0.15s ease-out;
 }
 
-/* 휴대폰: iOS Safari는 16px 미만 입력칸에 포커스하면 화면을 확대하므로 16px로 */
+.modal {
+  position: relative;
+  width: min(400px, 100%);
+  padding: 32px 24px 24px;
+  border-radius: 24px;
+  background: var(--card);
+  animation: rise 0.2s ease-out;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.modal-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.modal-desc {
+  margin: 0 0 24px;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 16px;
+}
+
+.field::placeholder {
+  color: var(--text-3);
+}
+
+.field:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.login-form .btn {
+  margin-top: 8px;
+  height: 52px;
+}
+
+.login-message {
+  margin: 2px 4px;
+  font-size: 13px;
+}
+
+.login-message.error {
+  color: var(--danger);
+}
+
+.login-message.info {
+  color: var(--primary);
+}
+
+.modal-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 18px 0 0;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.modal-switch .btn-text {
+  color: var(--primary);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ───────── 휴대폰 ───────── */
 @media (max-width: 480px) {
   .app {
-    margin-top: 24px;
+    padding: 0 12px calc(40px + env(safe-area-inset-bottom));
   }
 
+  /* iOS Safari는 16px 미만 입력칸에 포커스하면 화면을 확대하므로 16px로 */
   .due-input,
-  .priority-select,
-  .sort-select,
+  .select,
   .edit-input {
     font-size: 16px;
   }
@@ -389,6 +759,26 @@ button {
 
   .form-options .due-preview {
     flex-basis: 100%;
-    margin: 4px 0 0 2px;
+    margin: 6px 0 0 2px;
+  }
+
+  .segmented button {
+    padding: 7px 11px;
+  }
+
+  /* 로그인 창은 아래에서 올라오는 시트 */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+
+  .status-pill {
+    padding: 5px 8px;
   }
 }

@@ -11,7 +11,13 @@ export interface TodoRow {
   priority: Priority
 }
 
-export type TodoPatch = Partial<Pick<Todo, 'text' | 'done' | 'priority' | 'dueDate'>>
+// 부분 수정값 (dueDate: null 이면 마감일 삭제 — JSON으로 대기열에 저장해도 유지되도록 null 사용)
+export interface TodoPatch {
+  text?: string
+  done?: boolean
+  priority?: Priority
+  dueDate?: string | null
+}
 
 export function toRow(t: Todo): TodoRow {
   return {
@@ -35,7 +41,7 @@ export function fromRow(r: TodoRow): Todo {
   }
 }
 
-// 부분 수정값 → 테이블 컬럼 (dueDate 키가 있고 값이 없으면 마감일 삭제)
+// 부분 수정값 → 테이블 컬럼
 export function patchToRow(patch: TodoPatch): Partial<TodoRow> {
   const row: Partial<TodoRow> = {}
   if (patch.text !== undefined) row.text = patch.text
@@ -50,7 +56,7 @@ export function applyPatch(t: Todo, patch: TodoPatch): Todo {
   const { dueDate: _old, ...rest } = t
   const dueDate = 'dueDate' in patch ? patch.dueDate : t.dueDate
   const { dueDate: _p, ...others } = patch
-  return { ...rest, ...others, ...(dueDate && { dueDate }) }
+  return { ...rest, ...others, ...(dueDate ? { dueDate } : {}) }
 }
 
 // 로그인한 사용자의 할 일 저장소 (행 단위 보안(RLS)으로 본인 데이터만 접근)

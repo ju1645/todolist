@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FocusEvent, FormEvent, KeyboardEvent } from 'react'
 import type { Priority, Todo } from './types/todo'
 import { addDays, describeDue, toDateString } from './utils/date'
-import { AuthPanel } from './components/AuthPanel'
+import { Header } from './components/Header'
+import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, TrashIcon } from './components/Icons'
+import { LoginModal } from './components/LoginModal'
 import { useAuth } from './hooks/useAuth'
+import { useTheme } from './hooks/useTheme'
 import { useTodos } from './hooks/useTodos'
 import { sortTodos } from './utils/sort'
 import type { SortOrder } from './utils/sort'
@@ -51,7 +54,7 @@ function PrioritySelect({
 }) {
   return (
     <select
-      className={`priority-select priority-${value}`}
+      className={`select priority-select priority-${value}`}
       value={value}
       onChange={(e) => onChange(e.target.value as Priority)}
       onKeyDown={onKeyDown}
@@ -108,7 +111,7 @@ function DueDateField({
         onClick={() => shift(-1)}
         aria-label={`${label} 하루 전`}
       >
-        ◀
+        <ChevronLeftIcon />
       </button>
       <input
         type="date"
@@ -125,7 +128,7 @@ function DueDateField({
         onClick={() => shift(1)}
         aria-label={`${label} 하루 후`}
       >
-        ▶
+        <ChevronRightIcon />
       </button>
       {showPreview && (
         <span className="due-preview" aria-live="polite">
@@ -138,8 +141,33 @@ function DueDateField({
 
 function App() {
   const { user, ready } = useAuth()
-  const { todos, loading, error, localCount, add, update, remove, reload, importLocal, dismissLocal } =
-    useTodos(user)
+  const {
+    todos,
+    loading,
+    error,
+    localCount,
+    pendingCount,
+    status,
+    add,
+    update,
+    remove,
+    reload,
+    importLocal,
+    dismissLocal,
+    logout,
+  } = useTodos(user)
+  const { theme, toggle: toggleTheme } = useTheme()
+  const [loginOpen, setLoginOpen] = useState(false)
+  const closeLogin = useCallback(() => setLoginOpen(false), [])
+
+  const handleLogout = () => {
+    if (
+      pendingCount > 0 &&
+      !window.confirm(`아직 서버에 저장하지 못한 변경 ${pendingCount}개가 있어요. 로그아웃하면 사라져요. 로그아웃할까요?`)
+    )
+      return
+    logout()
+  }
   const [input, setInput] = useState('')
   // 마감일 기본값은 오늘 (지우면 마감일 없이 추가)
   const [dueInput, setDueInput] = useState(() => toDateString())
@@ -195,7 +223,7 @@ function App() {
     update(editingId, {
       ...(text && { text }),
       priority: editPriority,
-      dueDate: editDue || undefined,
+      dueDate: editDue || null,
     })
     setEditingId(null)
   }
@@ -237,14 +265,21 @@ function App() {
 
   return (
     <main className="app">
-      <h1>할 일 목록</h1>
-
-      <AuthPanel user={user} />
+      <Header
+        user={user}
+        status={status}
+        pendingCount={pendingCount}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onLogin={() => setLoginOpen(true)}
+        onLogout={handleLogout}
+      />
+      {loginOpen && <LoginModal onClose={closeLogin} />}
 
       {error && (
         <div className="notice error" role="alert">
           <span>{error}</span>
-          <button type="button" className="link-button" onClick={reload}>
+          <button type="button" className="btn-text" onClick={reload}>
             다시 불러오기
           </button>
         </div>
@@ -254,17 +289,17 @@ function App() {
         <div className="notice">
           <span>이 기기에 저장된 할 일 {localCount}개가 있어요. 계정으로 옮길까요?</span>
           <span className="notice-actions">
-            <button type="button" onClick={importLocal}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={importLocal}>
               옮기기
             </button>
-            <button type="button" className="link-button" onClick={dismissLocal}>
+            <button type="button" className="btn-text" onClick={dismissLocal}>
               나중에
             </button>
           </span>
         </div>
       )}
 
-      <form className="todo-form" onSubmit={addTodo}>
+      <form className="card composer" onSubmit={addTodo}>
         <div className="form-row">
           <input
             value={input}
@@ -272,7 +307,9 @@ function App() {
             placeholder="할 일을 입력하세요"
             aria-label="새 할 일"
           />
-          <button type="submit">추가</button>
+          <button type="submit" className="btn btn-primary">
+            추가
+          </button>
         </div>
         <div className="form-options">
           <PrioritySelect value={priorityInput} onChange={setPriorityInput} label="우선순위" />
@@ -281,7 +318,7 @@ function App() {
       </form>
 
       <div className="toolbar">
-        <div className="filters" role="group" aria-label="필터">
+        <div className="segmented" role="group" aria-label="필터">
           {FILTERS.map((f) => (
             <button
               key={f.value}
@@ -295,7 +332,7 @@ function App() {
           ))}
         </div>
         <select
-          className="sort-select"
+          className="select sort-select"
           value={sortOrder}
           onChange={(e) => setSortOrder(e.target.value as SortOrder)}
           aria-label="정렬"
@@ -308,6 +345,7 @@ function App() {
         </select>
       </div>
 
+      <section className="card list-card">
       {!ready || loading ? (
         <p className="empty">불러오는 중…</p>
       ) : visibleTodos.length === 0 ? (
@@ -321,6 +359,7 @@ function App() {
               <div className="todo-item">
                 <input
                   type="checkbox"
+                  className="check"
                   checked={todo.done}
                   onChange={() => toggleTodo(todo)}
                   aria-label="완료"
@@ -366,11 +405,16 @@ function App() {
               </div>
               {editingId !== todo.id && (
                 <div className="actions">
-                  <button onClick={() => startEdit(todo)} aria-label="수정">
-                    ✎
+                  <button type="button" className="icon-btn" onClick={() => startEdit(todo)} aria-label="수정">
+                    <PencilIcon />
                   </button>
-                  <button onClick={() => removeTodo(todo.id)} aria-label="삭제">
-                    ✕
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    onClick={() => removeTodo(todo.id)}
+                    aria-label="삭제"
+                  >
+                    <TrashIcon />
                   </button>
                 </div>
               )}
@@ -378,13 +422,14 @@ function App() {
           ))}
         </ul>
       )}
+      </section>
 
       <div className="footer">
         <p className="summary">
           남은 할 일 {remaining}개 / 전체 {todos.length}개
         </p>
         {doneCount > 0 && (
-          <button type="button" className="clear-done" onClick={clearDone}>
+          <button type="button" className="btn-text clear-done" onClick={clearDone}>
             완료 항목 지우기 ({doneCount})
           </button>
         )}

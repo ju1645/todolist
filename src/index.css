@@ -1,10 +1,95 @@
+/* 디자인 토큰: 라이트 / 다크 테마 색상 (토스 스타일의 밝은 회색 배경 + 흰 카드 + 파란 포인트) */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f4f6;
+  --card: #ffffff;
+  --text: #191f28;
+  --text-2: #4e5968;
+  --text-3: #8b95a1;
+  --border: #e5e8eb;
+  --border-strong: #d1d6db;
+  --fill: #f2f4f6;
+  --fill-hover: #e5e8eb;
+  --primary: #3182f6;
+  --primary-hover: #1b64da;
+  --primary-weak: #e8f3ff;
+  --danger: #f04452;
+  --danger-weak: #ffeeee;
+  --orange: #f57800;
+  --yellow: #d99000;
+  --orange-weak: #fff3e0;
+  --shadow: 0 2px 8px rgba(0, 23, 51, 0.04);
+  --overlay: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #17171c;
+  --card: #202027;
+  --text: #f2f4f6;
+  --text-2: #c3c7cc;
+  --text-3: #8b8f96;
+  --border: #2c2c35;
+  --border-strong: #45454f;
+  --fill: #2c2c35;
+  --fill-hover: #37373f;
+  --primary: #4593fc;
+  --primary-hover: #6aa8ff;
+  --primary-weak: rgba(69, 147, 252, 0.16);
+  --danger: #ff5c69;
+  --danger-weak: rgba(255, 92, 105, 0.16);
+  --orange: #ff9a3d;
+  --yellow: #f0b429;
+  --orange-weak: rgba(255, 154, 61, 0.14);
+  --shadow: none;
+  --overlay: rgba(0, 0, 0, 0.6);
+}
+
 * {
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif;
-  color: #222;
-  background: #fafafa;
+  font-family:
+    'Pretendard Variable',
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    'Apple SD Gothic Neo',
+    'Noto Sans KR',
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
